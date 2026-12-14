@@ -10,6 +10,16 @@ name: Claude
 # and pushes to a `claude/...` branch with a link to open the PR. Only users with write access can
 # trigger it; the action ignores everyone else.
 #
+# This repository is public, so two things must be trusted before it runs, and both are checked in the
+# `if` below instead of relying on the action's own check alone:
+#   - the author of the text that triggers it (a comment, a review, a new issue): an owner, member or
+#     collaborator;
+#   - the author of the issue or PR the run is about, on every path (comment, review, label, assignment).
+#     Without this, a collaborator mentioning the account on an outsider's issue would make it read the
+#     outsider's text with write access and the secrets in the job.
+# A PR from a fork is refused before checkout. Still true: the agent reads the whole thread, so only
+# summon it on threads where you trust everything written there.
+#
 # Setup: install the Claude GitHub App on the repo (https://github.com/apps/claude) and add ONE of the
 # secrets ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`). Optional secret
 # CLAUDE_GITHUB_PAT: a fine-grained PAT of that account (contents, issues, pull requests: read and
@@ -34,14 +44,27 @@ jobs:
     # The CLAUDE_GITHUB_USER guard matters: unset, the mention would be a bare `@`.
     # `@<CLAUDE_GITHUB_USER> review` on a PR belongs to claude-code-review.yml, which has the review rules.
     if: >-
-      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'claude') ||
+      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'claude' &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)) ||
       (vars.CLAUDE_GITHUB_USER != '' && (
-        (github.event_name == 'issue_comment' && contains(github.event.comment.body, format('@{0}', vars.CLAUDE_GITHUB_USER)) &&
+        (github.event_name == 'issue_comment' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+          contains(github.event.comment.body, format('@{0}', vars.CLAUDE_GITHUB_USER)) &&
           !(github.event.issue.pull_request && contains(github.event.comment.body, format('@{0} review', vars.CLAUDE_GITHUB_USER)))) ||
-        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, format('@{0}', vars.CLAUDE_GITHUB_USER))) ||
-        (github.event_name == 'pull_request_review' && contains(github.event.review.body, format('@{0}', vars.CLAUDE_GITHUB_USER))) ||
-        (github.event_name == 'issues' && (
-          (github.event.action == 'opened' && (contains(github.event.issue.body, format('@{0}', vars.CLAUDE_GITHUB_USER)) || contains(github.event.issue.title, format('@{0}', vars.CLAUDE_GITHUB_USER)))) ||
+        (github.event_name == 'pull_request_review_comment' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+          contains(github.event.comment.body, format('@{0}', vars.CLAUDE_GITHUB_USER))) ||
+        (github.event_name == 'pull_request_review' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association) &&
+          contains(github.event.review.body, format('@{0}', vars.CLAUDE_GITHUB_USER))) ||
+        (github.event_name == 'issues' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) && (
+          (github.event.action == 'opened' &&
+            (contains(github.event.issue.body, format('@{0}', vars.CLAUDE_GITHUB_USER)) || contains(github.event.issue.title, format('@{0}', vars.CLAUDE_GITHUB_USER)))) ||
           (github.event.action == 'assigned' && github.event.assignee.login == vars.CLAUDE_GITHUB_USER)
         ))
       ))
@@ -64,6 +87,19 @@ jobs:
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     steps:
+      # A comment on a PR from a fork: refuse before checking anything out. (The review and review-comment
+      # events are already limited to PRs from this repo in the `if` above.)
+      - name: Refuse fork PRs
+        if: github.event_name == 'issue_comment' && github.event.issue.pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)" = true ]; then
+            echo "::error::Fork PRs are not handled: their code would run with this repo's secrets."
+            exit 1
+          fi
+
       # Full history: the commit-message lint and diffs run against the merge base with main.
       - uses: actions/checkout@v6
         with:
@@ -97,5 +133,5 @@ jobs:
             actions: read
           claude_args: |
             --max-turns 100
-            --allowedTools "Bash(dotnet restore *),Bash(dotnet build *),Bash(dotnet test *),Bash(./scripts/lint-commit-message.sh *),Bash(git diff *),Bash(git log *),Bash(git status*),Bash(git show *),Bash(gh pr *),Bash(gh issue *),Bash(gh label list*),Bash(gh project view *),Bash(gh run *)"
+            --allowedTools "Bash(dotnet restore *),Bash(dotnet build *),Bash(dotnet test *),Bash(./scripts/lint-commit-message.sh *),Bash(git diff *),Bash(git log *),Bash(git status*),Bash(git show *),Bash(gh pr view *),Bash(gh pr diff *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh issue view *),Bash(gh issue list *),Bash(gh run view *),Bash(gh run list *),Bash(gh label list*)"
             --append-system-prompt "You are running in GitHub Actions on this repository. Follow AGENTS.md and read the matching .agents/skills before touching an area. Before you push, run dotnet build on the solution and dotnet test for the test projects covering what you changed; never push red. Restore is locked: if you change a package reference, run dotnet restore on the solution with --force-evaluate and commit the updated packages.lock.json files. Package versions live only in Directory.Packages.props. Commit messages are Conventional Commits with a required scope, all lower case, first line at most 72 characters (see docs/commit-messages.md); check them with ./scripts/lint-commit-message.sh --range origin/main..HEAD before pushing, since the commit-messages job on PRs rejects anything else."

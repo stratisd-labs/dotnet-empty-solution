@@ -16,11 +16,12 @@ That setting is **per clone**. It lives in `.git/config`, which is never cloned 
 refuses to let a repository point at its own hook scripts on clone, because that would make cloning
 an untrusted repository execute its code. So something local has to opt in once.
 
-Here that is the first build of a project. The `ConfigureGitHooksPath` target in
-`Directory.Build.targets` runs after a build, sets `core.hooksPath`, and drops a stamp file inside
+Here that is the first build of the solution. The `ConfigureGitHooksPath` target in
+`Directory.GitHooks.targets` runs after a build, sets `core.hooksPath`, and drops a stamp file inside
 `.git/` so it is a once-per-clone cost rather than a git invocation on every project of every build.
-It is inert in CI, where hooks never run, and `-p:EnableGitHooks=false` switches it off. A solution
-with no projects has nothing to build, so the target cannot run yet.
+`Directory.Build.targets` imports it for projects and `Directory.Solution.targets` for the solution,
+so it also runs on a solution with no projects yet. It is inert in CI, where hooks never run, and
+`-p:EnableGitHooks=false` switches it off.
 
 To wire it up without building:
 

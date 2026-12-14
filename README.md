@@ -32,7 +32,7 @@ An empty .NET solution template for quickly starting new projects.
 
 Commits follow `type(scope): description`, for example `feat(orders): accept a display name`. The scope is required and must be a folder directly under `src/` (lower-cased, dots removed) or one of `agents`, `ci`, `deps`, `docs`, `git`, `release`, `solution` and `tests`. The full rules, the scope table and examples are in [docs/commit-messages.md](docs/commit-messages.md), which is generated from `scripts/lint-commit-message.sh`.
 
-- **Locally**, a `commit-msg` hook in `.githooks/` rejects a bad message. The first build of a project in a clone switches it on (`git config core.hooksPath .githooks`), and never does so in CI. Build with `-p:EnableGitHooks=false` to keep it off, or run the `git config` line yourself before your first build.
+- **Locally**, a `commit-msg` hook in `.githooks/` rejects a bad message. The first build of the solution in a clone switches it on (`git config core.hooksPath .githooks`), and never does so in CI. Build with `-p:EnableGitHooks=false` to keep it off, or run the `git config` line yourself before your first build.
 - **On every pull request**, the *Commit messages* workflow lints each commit against the base branch and checks that the docs page matches the script. After changing a rule, run `./scripts/lint-commit-message.sh --write-docs` and commit the result.
 
 ## Claude Code

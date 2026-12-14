@@ -84,7 +84,7 @@ feat(solution)!: move every project to the next target framework
 ## Where it is enforced
 
 **Locally**, by the `commit-msg` hook in [`.githooks/`](../.githooks/README.md). Git finds it because
-`core.hooksPath` points there, which the `ConfigureGitHooksPath` target in `Directory.Build.targets`
+`core.hooksPath` points there, which the `ConfigureGitHooksPath` target in `Directory.GitHooks.targets`
 sets the first time you build the solution. It never runs in CI, and you can switch it off with
 `-p:EnableGitHooks=false`. To wire it up without building:
 

@@ -12,7 +12,8 @@ Root files that shape every project:
 
 - `global.json`: pins the .NET 11 SDK (feature roll-forward) and the Microsoft.Testing.Platform test runner.
 - `Directory.Build.props`: `net11.0`, C# 15, nullable and implicit usings on, code style enforced in the build, NuGet lock files on.
-- `Directory.Build.targets`: container image defaults for hosts, and the target that switches on the commit-message hook. See the `Template*` placeholders at the top.
+- `Directory.Build.targets`: container image defaults for hosts. See the `Template*` placeholders at the top.
+- `Directory.GitHooks.targets` (imported by `Directory.Build.targets` and `Directory.Solution.targets`): the target that switches on the commit-message hook at the first build.
 - `Directory.Packages.props`: central package versions, with transitive pinning on.
 - `.editorconfig`, `.gitattributes`, `.gitignore`: formatting, line endings and ignore rules.
 

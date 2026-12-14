@@ -1,0 +1,31 @@
+<Project>
+
+  <!--
+    Points git at the repository's shared hooks, so the commit-msg linter in .githooks/ runs for
+    everyone without a separate setup step. See docs/commit-messages.md.
+    A stamp file inside .git/ makes this a once-per-clone cost rather than a git invocation on every
+    project of every build; delete it to have the next build re-apply the setting. Opt out with
+    -p:EnableGitHooks=false, and note the target is already inert in CI, where hooks never run and
+    the working tree is thrown away.
+    ContinueOnError keeps a missing git, a submodule checkout or an exported tarball from failing a
+    build over a convenience.
+  -->
+  <Target Name="ConfigureGitHooksPath"
+          AfterTargets="Build"
+          Condition="'$(EnableGitHooks)' != 'false'
+                 and '$(ContinuousIntegrationBuild)' != 'true'
+                 and '$(TF_BUILD)' == ''
+                 and '$(CI)' == ''
+                 and Exists('$(MSBuildThisFileDirectory).git')
+                 and Exists('$(MSBuildThisFileDirectory).githooks/commit-msg')
+                 and !Exists('$(MSBuildThisFileDirectory).git/hooks-path.stamp')">
+    <Exec Command="git config core.hooksPath .githooks"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          StandardOutputImportance="low" />
+    <Touch Files="$(MSBuildThisFileDirectory).git/hooks-path.stamp"
+           AlwaysCreate="true"
+           ContinueOnError="true" />
+  </Target>
+
+</Project>

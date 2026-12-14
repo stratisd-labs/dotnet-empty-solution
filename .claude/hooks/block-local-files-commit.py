@@ -32,7 +32,7 @@ def main() -> int:
     # Allow `git commit -m "..."` with no path args — the staged set is the user's concern.
     # Only block when a banned pattern appears literally in the command.
     for pat in BANNED_PATTERNS:
-        if re.search(pat, cmd):
+        if re.search(pat, cmd, re.IGNORECASE):
             sys.stderr.write(
                 f"Blocked: refusing to git add/commit a local-only path (matched /{pat}/). "
                 "Add it to .gitignore or stage explicitly without this hook.\n"

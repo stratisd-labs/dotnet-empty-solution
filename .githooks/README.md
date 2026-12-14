@@ -8,7 +8,7 @@ git config core.hooksPath .githooks
 ```
 
 Building the solution does that for you (see the `ConfigureGitHooksPath` target in
-`Directory.Build.targets`), so in practice you never run it by hand.
+`Directory.GitHooks.targets`), so in practice you never run it by hand.
 
 | Hook         | What it does                                                                |
 |--------------|-----------------------------------------------------------------------------|
