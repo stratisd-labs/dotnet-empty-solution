@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+#
+# Rejects a commit whose message does not follow the convention in docs/commit-messages.md.
+#
+# Git finds this file because core.hooksPath points at .githooks/. That is set for you the first time
+# you build the solution (see the ConfigureGitHooksPath target in Directory.Build.targets); to wire it
+# up by hand, run:
+#
+#     git config core.hooksPath .githooks
+#
+# The rules themselves live in scripts/lint-commit-message.sh, which CI runs over the whole pull
+# request, so a commit that passes here passes there.
+
+exec "$(git rev-parse --show-toplevel)/scripts/lint-commit-message.sh" "$1"

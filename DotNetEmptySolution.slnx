@@ -7,6 +7,8 @@
     <File Path="global.json" />
   </Folder>
   <Folder Name="/Solution Items/git/">
+    <File Path=".githooks/README.md" />
+    <File Path=".githooks/commit-msg" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path=".github/CODEOWNERS" />
@@ -14,8 +16,15 @@
   </Folder>
   <Folder Name="/Solution Items/github/">
     <File Path=".github/actions/setup-dotnet/action.yml" />
+    <File Path=".github/workflows/commits-on-pr.yml" />
     <File Path=".github/workflows/format-on-pr.yml" />
     <File Path=".github/workflows/tests-on-pr.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/commit-messages.md" />
+  </Folder>
+  <Folder Name="/Solution Items/scripts/">
+    <File Path="scripts/lint-commit-message.sh" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/test/" />

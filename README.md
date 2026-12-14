@@ -12,6 +12,7 @@ An empty .NET solution template for quickly starting new projects.
 - `.editorconfig` for consistent coding style, `.gitattributes` for LF line endings and `.gitignore` for ignoring common files
 - Container defaults: any project named `*.Api`, `*.Grpc`, `*.Migrator`, `*.Provisioner`, `*.Web` or `*.Worker` can be published as a container image with no setup
 - Pull request workflows that run the tests and check formatting, using the SDK pinned in `global.json`
+- Commit messages checked against Conventional Commits with a required scope, locally and on every pull request
 
 ## After creating a project
 
@@ -24,3 +25,10 @@ An empty .NET solution template for quickly starting new projects.
 - `tests-on-pr.yml` restores (locked), builds in Release and runs every test project under `test/`. With no test projects it still restores and builds, and skips the tests.
 - `format-on-pr.yml` runs `dotnet format` over the solution and fails when it changes anything, and fails for a byte-order mark in a `.cs` or `.json` file. Run `dotnet format <solution>` locally before you push. Optionally add a `FORMAT_GITHUB_PAT` repository secret (a token that can push to the repository): then an unformatted pull request gets the fix committed to its branch for you.
 - Both use `.github/actions/setup-dotnet`, which installs the SDK pinned in `global.json` and caches NuGet packages.
+
+## Commit messages
+
+Commits follow `type(scope): description`, for example `feat(orders): accept a display name`. The scope is required and must be a folder directly under `src/` (lower-cased, dots removed) or one of `agents`, `ci`, `deps`, `docs`, `git`, `release`, `solution` and `tests`. The full rules, the scope table and examples are in [docs/commit-messages.md](docs/commit-messages.md), which is generated from `scripts/lint-commit-message.sh`.
+
+- **Locally**, a `commit-msg` hook in `.githooks/` rejects a bad message. The first build of a project in a clone switches it on (`git config core.hooksPath .githooks`), and never does so in CI. Build with `-p:EnableGitHooks=false` to keep it off, or run the `git config` line yourself before your first build.
+- **On every pull request**, the *Commit messages* workflow lints each commit against the base branch and checks that the docs page matches the script. After changing a rule, run `./scripts/lint-commit-message.sh --write-docs` and commit the result.
