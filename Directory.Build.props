@@ -2,11 +2,20 @@
 
   <PropertyGroup>
 
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- .NET & C# Versioning -->
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15</LangVersion>
+
+    <!-- Compiler instructions -->
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>14</LangVersion>
+
+    <!-- .editorconfig should be absolute -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Reproducible restores: every project gets a packages.lock.json, which is committed. -->
+    <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 
   </PropertyGroup>
 

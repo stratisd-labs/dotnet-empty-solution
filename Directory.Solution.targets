@@ -1,0 +1,9 @@
+<Project>
+
+  <!--
+    A solution with no projects builds nothing, so no project-level target would run on a fresh template.
+    Importing the hook switch here lets the first `dotnet build` of the solution turn it on anyway.
+  -->
+  <Import Project="Directory.GitHooks.targets" />
+
+</Project>

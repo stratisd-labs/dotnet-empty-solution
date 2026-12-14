@@ -1,0 +1,12 @@
+# Normalise every text file to LF in the repository. Git still checks out whatever a contributor's
+# core.autocrlf asks for, so this does not force LF into a Windows working directory.
+* text=auto eol=lf
+
+# Shell scripts break outright with CRLF, so they are never negotiable — the extensionless git
+# hooks in .githooks/ included, which sh would otherwise refuse with a bad-interpreter error.
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Binary — never touch the bytes, never diff as text.
+*.png binary
+*.jar binary

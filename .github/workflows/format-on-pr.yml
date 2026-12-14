@@ -1,0 +1,99 @@
+name: Check formatting on Pull Request
+
+# Runs `dotnet format` over the solution. With the FORMAT_GITHUB_PAT secret set, an unformatted PR
+# gets the fix committed to its branch; the push comes from the PAT, not GITHUB_TOKEN, because only
+# then does it trigger the other PR workflows again. Without it, or on a fork, the check just fails.
+on:
+  pull_request:
+    branches: [main]
+
+# A push that supersedes a run makes its result meaningless: the commits it checked are gone.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Check formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+      CAN_PUSH: ${{ secrets.FORMAT_GITHUB_PAT != '' && github.event.pull_request.head.repo.full_name == github.repository }}
+      COMMIT_MESSAGE: "style(solution): apply dotnet format"
+      # EF generates the migrations; dotnet format already skips files marked as generated
+      FORMAT_EXCLUDE: "**/Migrations/**"
+    steps:
+      # The branch itself rather than the merge commit, so a fix can be committed on top of it.
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.FORMAT_GITHUB_PAT || github.token }}
+
+      - name: Setup .NET
+        uses: ./.github/actions/setup-dotnet
+
+      - name: Find the solution
+        id: solution
+        run: echo "path=$(git ls-files '*.slnx' '*.sln' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore dependencies
+        run: dotnet restore "${{ steps.solution.outputs.path }}" --locked-mode
+
+      - name: Format
+        run: dotnet format "${{ steps.solution.outputs.path }}" --no-restore --verbosity normal --exclude "$FORMAT_EXCLUDE"
+
+      - name: Check for changes
+        id: changes
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "The code is formatted."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git status --short
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit the formatted code
+        if: steps.changes.outputs.changed == 'true' && env.CAN_PUSH == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          # A format that does not settle in one pass must not push commit after commit
+          if [ "$(git log -1 --format=%s)" = "$COMMIT_MESSAGE" ]; then
+            echo "::error::The last commit already applied dotnet format, yet it still changes files. Format locally and push."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "$COMMIT_MESSAGE"
+          git push origin "HEAD:refs/heads/${HEAD_REF}"
+          echo "::error::The code was not formatted. The fix was pushed to ${HEAD_REF}, and the checks run again on it."
+          exit 1
+
+      - name: Report unformatted code
+        if: steps.changes.outputs.changed == 'true' && env.CAN_PUSH != 'true'
+        env:
+          SOLUTION: ${{ steps.solution.outputs.path }}
+        run: |
+          git diff --stat
+          echo "::error title=Formatting::The code is not formatted. Run this from the repository root, then push:%0A%0A    dotnet format $SOLUTION --exclude '$FORMAT_EXCLUDE'"
+          exit 1
+
+      # dotnet format never reads JSON, so its charset rule is checked here. Runs after a failure too,
+      # so one push surfaces every problem.
+      - name: Check for a byte-order mark
+        if: ${{ !cancelled() }}
+        run: |
+          found=0
+          while IFS= read -r -d '' file; do
+            if [ "$(head -c 3 "$file" | od -An -tx1 | tr -d ' \n')" = efbbbf ]; then
+              echo "::error file=$file,title=Byte-order mark::$file starts with a UTF-8 byte-order mark. Save it as UTF-8 without a BOM."
+              found=1
+            fi
+          done < <(git ls-files -z -- '*.cs' '*.json' ':!:*.Designer.cs' ':!:**/Migrations/**')
+          exit $found

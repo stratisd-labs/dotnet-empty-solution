@@ -1,0 +1,47 @@
+name: Check commit messages on Pull Request
+
+on:
+  pull_request:
+    branches: [main]
+
+# A push that supersedes a run makes its result meaningless — the commits it checked are gone.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: Lint commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # The pull_request event checks out a merge commit by default, whose history is not the branch's.
+      # Checking out the head commit with full history gives the same revision range a contributor sees.
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      # The range is main..HEAD rather than base.sha..HEAD: base.sha is the base branch as it stood when
+      # the pull request was opened, so merging main back into the branch would otherwise drag other
+      # people's commits into this pull request's report.
+      - name: Fetch the base branch
+        run: git fetch --no-tags --prune origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+      - name: Check commit messages
+        run: ./scripts/lint-commit-message.sh --range "origin/${BASE_REF}..HEAD"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+      # Fails when a rule changed without regenerating docs/commit-messages.md. Runs even if the step
+      # above failed, so one push surfaces both problems.
+      - name: Check the documentation is in sync
+        if: ${{ !cancelled() }}
+        run: ./scripts/lint-commit-message.sh --check-docs
