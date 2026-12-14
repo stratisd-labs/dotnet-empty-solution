@@ -70,3 +70,6 @@ nunit-*.xml
 
 # JasperFX / WolverineFX
 **/Internal/Generated/**/*.cs
+
+# Claude Code
+.claude/settings.local.json

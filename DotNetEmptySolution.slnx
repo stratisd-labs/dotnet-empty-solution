@@ -16,9 +16,38 @@
   </Folder>
   <Folder Name="/Solution Items/github/">
     <File Path=".github/actions/setup-dotnet/action.yml" />
+    <File Path=".github/workflows/claude-code-review.yml" />
+    <File Path=".github/workflows/claude.yml" />
     <File Path=".github/workflows/commits-on-pr.yml" />
     <File Path=".github/workflows/format-on-pr.yml" />
     <File Path=".github/workflows/tests-on-pr.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/">
+    <File Path=".mcp.json" />
+    <File Path="AGENTS.md" />
+    <File Path="CLAUDE.md" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/claude/">
+    <File Path=".claude/settings.json" />
+    <File Path=".claude/statusline.py" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/claude/hooks/">
+    <File Path=".claude/hooks/block-local-files-commit.py" />
+    <File Path=".claude/hooks/block-package-version.py" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/skills/commit-messages/">
+    <File Path=".agents/skills/commit-messages/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/skills/commit-messages/references/">
+    <File Path=".agents/skills/commit-messages/references/changing-the-convention.md" />
+    <File Path=".agents/skills/commit-messages/references/enforcement.md" />
+    <File Path=".agents/skills/commit-messages/references/rule-sources.md" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/skills/dotnet-inspect/">
+    <File Path=".agents/skills/dotnet-inspect/SKILL.md" />
+  </Folder>
+  <Folder Name="/Solution Items/agents/skills/skill-creation/">
+    <File Path=".agents/skills/skill-creation/SKILL.md" />
   </Folder>
   <Folder Name="/Solution Items/docs/">
     <File Path="docs/commit-messages.md" />
