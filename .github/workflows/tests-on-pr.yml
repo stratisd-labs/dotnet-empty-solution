@@ -1,0 +1,52 @@
+name: Run all tests on Pull Request
+
+on:
+  pull_request:
+    branches: [main]
+
+# A push that supersedes a run makes its result meaningless: the commits it checked are gone.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: ./.github/actions/setup-dotnet
+
+      - name: Find the solution
+        id: solution
+        run: echo "path=$(git ls-files '*.slnx' '*.sln' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      # A fresh template has no projects yet: restore and build still run, the tests are skipped.
+      - name: Find the test projects
+        id: tests
+        run: |
+          if [ -n "$(git ls-files 'test/**.csproj')" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No test projects under test/, so there is nothing to run."
+          fi
+
+      - name: Restore dependencies
+        run: dotnet restore "${{ steps.solution.outputs.path }}" --locked-mode --verbosity normal
+
+      - name: Build
+        run: dotnet build "${{ steps.solution.outputs.path }}" --no-restore --configuration Release --verbosity normal
+
+      - name: Run tests
+        if: steps.tests.outputs.found == 'true'
+        run: dotnet test --solution "${{ steps.solution.outputs.path }}" --no-build --configuration Release --verbosity normal

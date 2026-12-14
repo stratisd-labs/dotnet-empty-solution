@@ -1,0 +1,11 @@
+name: Setup .NET
+description: Install the .NET SDK pinned in global.json and restore the NuGet package cache.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+        # setup-dotnet fails when caching is on but no lock file exists, as in a solution with no projects yet
+        cache: ${{ hashFiles('**/packages.lock.json') != '' }}
+        cache-dependency-path: "**/packages.lock.json"

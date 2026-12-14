@@ -1,0 +1,95 @@
+<Project>
+
+  <!--
+    Container defaults for every containerized host.
+    Lives in Directory.Build.targets (not .props) so properties set inside the csproj body, such as
+    $(IsAspireHost), $(ContainerBaseImage) or an explicit $(IsContainerHost), are observed
+    correctly, and so the Content updates below apply to the SDK's default items. .props is imported
+    before the csproj body, .targets after.
+  -->
+
+  <!--
+    SET THESE ONCE for your project. They are the only project-specific values in this file.
+    Each one can also be overridden per build, for example -p:ContainerRegistryNamespace=my-org/my-app.
+  -->
+  <PropertyGroup>
+    <!-- The registry images are pushed to -->
+    <TemplateContainerRegistry>ghcr.io</TemplateContainerRegistry>
+    <!-- <owner>/<project>: images are named <registry>/<namespace>/<host> -->
+    <TemplateContainerRegistryNamespace>your-github-username/your-project</TemplateContainerRegistryNamespace>
+    <!-- Links a GHCR package back to its repository (org.opencontainers.image.source) -->
+    <TemplateImageSource>https://github.com/your-github-username/your-repository</TemplateImageSource>
+    <!-- org.opencontainers.image.vendor -->
+    <TemplateImageVendor>Your Company</TemplateImageVendor>
+  </PropertyGroup>
+
+  <!--
+    Which projects produce an image. Hosts are recognised by their suffix, so a newly created host
+    is containerized without touching this file. The Aspire AppHost is excluded: it builds the other
+    projects from source for local development and is never itself deployed.
+    Set <IsContainerHost>false</IsContainerHost> in a csproj to opt out, or true to opt in.
+    The suffixes are the whole test on purpose: keying off $(OutputType) instead would make a
+    project silently fall out of the set, and publish under a default name to whatever registry
+    happens to be configured, if an SDK ever stopped defaulting it to Exe.
+  -->
+  <PropertyGroup Condition="'$(IsContainerHost)' == '' and '$(IsAspireHost)' != 'true'">
+    <IsContainerHost Condition="$(MSBuildProjectName.EndsWith('.Api'))
+                             or $(MSBuildProjectName.EndsWith('.Grpc'))
+                             or $(MSBuildProjectName.EndsWith('.Migrator'))
+                             or $(MSBuildProjectName.EndsWith('.Provisioner'))
+                             or $(MSBuildProjectName.EndsWith('.Web'))
+                             or $(MSBuildProjectName.EndsWith('.Worker'))">true</IsContainerHost>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsContainerHost)' == 'true'">
+
+    <!-- Console hosts (a migrator, a provisioner) need SDK container support turned on explicitly. -->
+    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>
+
+    <!--
+      <registry>/<namespace>/<host>. Both halves are overridable, so the same build can be promoted
+      into another registry without touching this file.
+    -->
+    <ContainerRegistry Condition="'$(ContainerRegistry)' == ''">$(TemplateContainerRegistry)</ContainerRegistry>
+    <ContainerRegistryNamespace Condition="'$(ContainerRegistryNamespace)' == ''">$(TemplateContainerRegistryNamespace)</ContainerRegistryNamespace>
+
+    <!--
+      Image names may only contain lowercase alphanumerics, periods, underscores and dashes, so the
+      project name is lowercased and its dots become dashes: 'Orders.Api' -> 'orders-api'.
+    -->
+    <_ContainerImageName>$(MSBuildProjectName.ToLowerInvariant().Replace('.', '-'))</_ContainerImageName>
+    <ContainerRepository Condition="'$(ContainerRepository)' == ''">$(ContainerRegistryNamespace)/$(_ContainerImageName)</ContainerRepository>
+
+    <!-- CI overrides this with the commit SHA plus the moving tags; 'latest' keeps local builds usable. -->
+    <ContainerImageTags Condition="'$(ContainerImageTags)' == '' and '$(ContainerImageTag)' == ''">latest</ContainerImageTags>
+
+    <!--
+      Chiseled keeps the images small, runs as the non-root 'app' user (uid 1654) with no extra
+      configuration, and carries no shell or package manager. The '-extra' suffix is required unless
+      you run in globalization-invariant mode: the plain images ship without ICU and tzdata. Do not
+      add ContainerUser alongside this; the base image already guarantees it.
+      The family is appended to the target framework's tag, and the SDK still picks the repository
+      on its own: dotnet/aspnet for anything referencing Microsoft.AspNetCore.App, dotnet/runtime
+      otherwise. Set ContainerBaseImage in a csproj to pin a different base entirely.
+    -->
+    <ContainerFamily Condition="'$(ContainerBaseImage)' == '' and '$(ContainerFamily)' == ''">resolute-chiseled-extra</ContainerFamily>
+
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsContainerHost)' == 'true'">
+
+    <ContainerLabel Include="org.opencontainers.image.source" Value="$(TemplateImageSource)" />
+    <ContainerLabel Include="org.opencontainers.image.title" Value="$(MSBuildProjectName)" />
+    <ContainerLabel Include="org.opencontainers.image.vendor" Value="$(TemplateImageVendor)" />
+
+    <!--
+      Non-production configuration never belongs in a published artefact: the images run as
+      Production and take their overrides from the environment, while these files carry local and
+      Dev credentials that would otherwise be readable by anyone who can pull the image.
+    -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+
+  </ItemGroup>
+
+</Project>

@@ -7,12 +7,16 @@ root = true
 # All files
 [*]
 indent_style = space
+end_of_line = lf
 
 # XML solution files
 [*.{sln,slnx,slnf}]
 indent_size = 2
 
 # XML project files
+# No charset on purpose, here or for .DotSettings: `dotnet new` and Rider write these with a BOM
+# whatever this file says, so a rule would only be broken again by the next generated project.
+# Tools edit them, nobody by hand.
 [*.{csproj,vbproj,vcxproj,vcxproj.filters,proj,projitems,shproj}]
 indent_size = 2
 
@@ -20,11 +24,15 @@ indent_size = 2
 [*.{props,targets,ruleset,config,nuspec,resx,vsixmanifest,vsct}]
 indent_size = 2
 
+# JSON files (RFC 8259 forbids a byte-order mark)
+[*.json]
+charset = utf-8
+
 # Code files
 [*.{cs,csx,vb,vbx}]
 indent_size = 4
 insert_final_newline = true
-charset = utf-8-bom
+charset = utf-8
 
 ###############################
 # .NET Coding Conventions     #
@@ -34,7 +42,7 @@ charset = utf-8-bom
 
 # Organize usings
 dotnet_separate_import_directive_groups = false
-dotnet_sort_system_directives_first = true
+dotnet_sort_system_directives_first = false
 
 # this. and Me. preferences
 dotnet_style_qualification_for_event = false:error
@@ -207,6 +215,28 @@ csharp_space_between_method_call_empty_parameter_list_parentheses = false
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false
 
+# Report formatting problems as build and editor warnings. `dotnet format` fixes them. Using order
+# has no diagnostic.
+dotnet_diagnostic.IDE0055.severity = warning
+
+# Rider formatting
+# dotnet format has no option for these and always formats them one way. Pinning Rider to the same
+# behaviour keeps the code Rider types and generates in line with `dotnet format`.
+# https://www.jetbrains.com/help/rider/EditorConfig_Index.html
+resharper_csharp_brace_style = next_line
+resharper_csharp_space_within_empty_braces = true
+resharper_csharp_space_within_list_pattern_brackets = false
+resharper_csharp_int_align_assignments = false
+resharper_csharp_int_align_fields = false
+resharper_csharp_int_align_invocations = false
+resharper_csharp_int_align_properties = false
+resharper_csharp_int_align_variables = false
+
+# Rider inspections
+# A parameter used only for a precondition check (e.g. a tenant guard) is still a real use.
+resharper_parameter_only_used_for_precondition_check_local_highlighting = none
+resharper_parameter_only_used_for_precondition_check_global_highlighting = none
+
 ###############################
 # VB Coding Conventions       #
 ###############################
@@ -216,9 +246,9 @@ csharp_preserve_single_line_statements = false
 # Modifier preferences
 visual_basic_preferred_modifier_order = Partial,Default,Private,Protected,Public,Friend,NotOverridable,Overridable,MustOverride,Overloads,Overrides,MustInherit,NotInheritable,Static,Shared,Shadows,ReadOnly,WriteOnly,Dim,Const,WithEvents,Widening,Narrowing,Custom,Async:suggestion
 
-###############################
-# Migrations Conventions      #
-###############################
+#######################################
+# EF Core Migrations Conventions      #
+#######################################
 
 [**/Migrations/**.cs]
 
@@ -227,3 +257,19 @@ csharp_style_namespace_declarations = file_scoped:suggestion
 
 # Expression-bodied members
 csharp_style_expression_bodied_lambdas = true:suggestion
+
+# EF generates these and the Formatting check excludes them
+dotnet_diagnostic.IDE0055.severity = none
+
+# EF writes migrations with a BOM whatever this file says, so the charset rule would not hold
+charset = unset
+
+###############################
+# Generated Code              #
+###############################
+
+# The ResX designer generator rewrites these from their .resx file on every edit, with a BOM
+# whatever this file says. dotnet format skips generated files, so nothing could keep a charset
+# rule here; leaving it unset keeps editors from fighting the generator.
+[*.Designer.cs]
+charset = unset
