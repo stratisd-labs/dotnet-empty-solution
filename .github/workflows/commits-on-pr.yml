@@ -2,6 +2,7 @@ name: Check commit messages on Pull Request
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
 # A push that supersedes a run makes its result meaningless — the commits it checked are gone.
@@ -15,6 +16,7 @@ permissions:
 jobs:
   commit-messages:
     name: Lint commit messages
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

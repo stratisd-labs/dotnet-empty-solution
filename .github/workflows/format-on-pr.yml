@@ -5,6 +5,7 @@ name: Check formatting on Pull Request
 # then does it trigger the other PR workflows again. Without it, or on a fork, the check just fails.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
 # A push that supersedes a run makes its result meaningless: the commits it checked are gone.
@@ -18,6 +19,7 @@ permissions:
 jobs:
   format:
     name: Check formatting
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
